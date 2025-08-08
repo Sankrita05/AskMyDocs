@@ -3,6 +3,8 @@ import numpy as np
 import chromadb
 from nltk.tokenize import sent_tokenize
 from sentence_transformers import SentenceTransformer
+import torch
+from transformers import AutoModel, AutoTokenizer
 from logger import logger
 from config.settings import settings
 
@@ -11,16 +13,35 @@ from config.settings import settings
 
 def load_model(model_name: str, model_dir: str) -> SentenceTransformer:
     model_path = os.path.join(model_dir, model_name)
-    
+
+    # If model is not present locally, download & save it
     if not os.path.exists(model_path):
-        logger.info(f"Model not found locally. Downloading model '{model_name}'...")
-        model = SentenceTransformer(model_name)
+        logger.info(f"Model not found locally. Downloading model '{model_name}' with FP16...")
+        
+        # Download tokenizer
+        tokenizer = AutoTokenizer.from_pretrained(model_name)
+
+        # Download base model with optimizations
+        base_model = AutoModel.from_pretrained(
+            model_name,
+            torch_dtype=torch.float16,
+            low_cpu_mem_usage=True
+        )
+
+        # Wrap into SentenceTransformer
+        model = SentenceTransformer(modules=[base_model])
+        model.tokenizer = tokenizer
+
+        # Save locally for future use
+        os.makedirs(model_path, exist_ok=True)
         model.save(model_path)
+
         logger.info(f"Model saved at {model_path}")
     else:
         logger.info(f"Loading model from local path: {model_path}")
-    
-    return SentenceTransformer(model_path)
+        model = SentenceTransformer(model_path)
+
+    return model
 
 model = load_model(settings.MODEL_NAME, settings.MODEL_DIR)
 

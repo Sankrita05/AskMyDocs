@@ -53,6 +53,15 @@ class Settings(BaseSettings):
     MONGODB_URI: str
     MONGODB_DB_NAME: str
 
+    # ==========================
+    # S3 Bucket
+    # ==========================
+
+    AWS_ACCESS_KEY_ID: str
+    AWS_SECRET_ACCESS_KEY: str
+    AWS_REGION: str = "ap-south-1"
+    AWS_S3_BUCKET: str
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
